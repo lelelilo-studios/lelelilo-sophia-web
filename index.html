@@ -1,3 +1,178 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Hagia Sophia</title>
-<style>html,body{height:100%;margin:0}body{display:grid;place-content:center;gap:12px;text-align:center;background:#14110e;color:#efe6d6;font:18px system-ui,sans-serif}p{margin:0;opacity:.7}</style></head>
-<body><h1>Hagia Sophia</h1><p>A dome that hangs from light.</p><p>Still being built. Coming soon.</p></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#15110c">
+<meta name="description" content="Hagia Sophia, Istanbul: the real building in its true dimensions, to walk through.">
+<meta name="author" content="lelelilo.com">
+<title>Hagia Sophia</title>
+<meta name="game-orientation" content="any">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hagia Sophia">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root { --night: #15110c; --ivory: #f1e8d6; --faint: #a89a82; --gold: #e2b45c; --line: rgb(241 232 214 / .22); --sheet: rgb(21 17 12 / .9);
+    --top: max(14px, env(safe-area-inset-top)); --right: max(14px, env(safe-area-inset-right)); --bottom: max(14px, env(safe-area-inset-bottom)); --left: max(14px, env(safe-area-inset-left)); }
+  html, body { margin: 0; height: 100%; background: var(--night); color: var(--ivory); overflow: hidden; overscroll-behavior: none; }
+  body { font: 400 16px/1.5 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-text-size-adjust: 100%; }
+  canvas#lelelilo { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; touch-action: none; outline: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  h1, h2, h3 { font-weight: 400; margin: 0; }
+  a { color: var(--gold); }
+  .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; box-sizing: border-box;
+    padding: var(--top) var(--right) var(--bottom) var(--left); background: var(--night); text-align: center; transition: opacity 1.4s ease; z-index: 6; }
+  .screen.gone { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 1.4s ease, visibility 0s 1.4s; }
+  .screen.hidden { display: none; }
+  .screen h1 { font-size: clamp(26px, 6vw, 38px); letter-spacing: .04em; }
+  .screen p { margin: 0; max-width: 32em; color: var(--faint); }
+  #ring { width: min(260px, 60vmin); height: auto; overflow: visible; }
+  #ring path { fill: #2c251b; transition: fill .5s ease; }
+  #ring path.lit { fill: var(--gold); }
+  .status { font-size: 14px; color: var(--faint); font-style: italic; min-height: 1.5em; }
+  .browsers { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 30em; }
+  .browsers a { color: var(--ivory); text-decoration: none; padding: 12px 16px; border: 1px solid var(--line); }
+  .err { font: 400 13px/1.45 ui-monospace, monospace; color: #e79a80; white-space: pre-wrap; max-width: min(90vw, 900px); max-height: 34vh; overflow: auto; text-align: left; padding: 12px 14px; border: 1px solid var(--line); user-select: text; -webkit-user-select: text; }
+  .help { max-width: 32em; text-align: left; padding: 12px 16px; border: 1px solid var(--line); font-size: 14px; }
+  .help.hidden { display: none; }
+  .help ol { margin: 6px 0 0; padding-left: 20px; }
+  code { font: 400 13px ui-monospace, monospace; }
+  .studio { position: absolute; bottom: var(--bottom); left: 50%; transform: translateX(-50%); padding: 14px 16px; font-size: 14px; color: var(--faint); text-decoration: none; }
+  .studio:hover { color: var(--ivory); }
+  #over { position: fixed; inset: 0; pointer-events: none; z-index: 2; opacity: 0; transition: opacity .8s ease; }
+  #over.on { opacity: 1; }
+  #over button { pointer-events: auto; }
+  #place { position: absolute; top: calc(var(--top) - 4px); left: var(--left); max-width: min(24em, calc(100vw - 100px)); text-align: left; text-shadow: 0 0 3px rgb(0 0 0 / .75), 0 1px 14px rgb(0 0 0 / .6); }
+  #name { min-height: 48px; min-width: 48px; font-size: clamp(20px, 4.6vw, 25px); line-height: 1.2; text-align: left; text-shadow: inherit; opacity: 1; transition: opacity 1.2s ease; }
+  #name.quiet { opacity: .62; }
+  #name:hover, #name[aria-expanded="true"] { opacity: 1; }
+  #says { margin: 0; padding: 10px 14px 12px; background: var(--sheet); font-size: 16px; text-shadow: none; display: none; }
+  #name[aria-expanded="true"] + #says { display: block; }
+  #tools { position: absolute; top: calc(var(--top) - 4px); right: calc(var(--right) - 4px); display: flex; flex-direction: column; gap: 4px; }
+  #tools button { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; opacity: .85; filter: drop-shadow(0 0 3px rgb(0 0 0 / .7)); }
+  #tools button:hover { opacity: 1; background: rgb(21 17 12 / .45); }
+  #tools button[aria-pressed="true"] { color: var(--night); background: var(--gold); opacity: 1; filter: none; }
+  #to-sound[aria-checked="true"] .off, #to-sound[aria-checked="false"] .on { display: none; }
+  #tools svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  #hint { position: absolute; left: 50%; bottom: calc(var(--bottom) + 10px); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; margin: 0; padding: 10px 18px; background: var(--sheet); text-align: center; font-size: 16px; opacity: 0; transition: opacity .7s ease; }
+  #hint.on { opacity: 1; }
+  #hint b { font-weight: 400; color: var(--gold); }
+  #stick { position: absolute; width: 112px; height: 112px; margin: -56px 0 0 -56px; border: 1.5px solid rgb(241 232 214 / .5); border-radius: 50%; display: none; box-sizing: border-box; }
+  #stick i { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgb(241 232 214 / .45); }
+  #stick.far { border-color: var(--gold); }
+  .sheet { position: fixed; inset: 0; z-index: 4; background: var(--sheet); display: none; box-sizing: border-box; padding: var(--top) var(--right) var(--bottom) var(--left); }
+  .sheet.on { display: flex; }
+  .sheet .close { position: absolute; top: calc(var(--top) - 4px); right: calc(var(--right) - 4px); width: 48px; height: 48px; display: grid; place-items: center; z-index: 1; }
+  .sheet .close svg { width: 24px; height: 24px; stroke: currentColor; stroke-width: 1.6; fill: none; stroke-linecap: round; }
+  #plan { flex-direction: row; gap: 24px; }
+  #drawing { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  #levels { display: flex; gap: 4px 22px; flex-wrap: wrap; padding-right: 52px; }
+  #levels button { min-height: 48px; min-width: 48px; color: var(--faint); font-size: 18px; border-bottom: 1px solid transparent; }
+  #levels button[aria-selected="true"] { color: var(--ivory); border-bottom-color: var(--gold); }
+  #frame { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; container-type: size; }
+  #paper { position: relative; width: min(100cqw, 100cqh * var(--shape, 1)); aspect-ratio: var(--shape, 1); cursor: crosshair; touch-action: none; }
+  #paper img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .92; pointer-events: none; }
+  #me { position: absolute; width: 0; height: 0; pointer-events: none; }
+  #me svg { position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; overflow: visible; }
+  .spot { position: absolute; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; border: 1.5px solid var(--gold); background: var(--night); box-sizing: border-box; pointer-events: none; }
+  .spot.on { background: var(--gold); }
+  #list { flex: 0 0 17em; overflow-y: auto; margin-top: 48px; padding-right: 6px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  #list button { display: block; width: 100%; min-height: 48px; text-align: left; font-size: 18px; border-bottom: 1px solid var(--line); padding: 4px 2px; }
+  #list button:hover, #list button.here { color: var(--gold); }
+  @media (orientation: portrait) { #plan { flex-direction: column; gap: 8px; } #drawing { flex: 0 1 58%; } #list { flex: 1 1 0; margin-top: 0; min-height: 0; } }
+  @media (max-height: 480px) and (orientation: landscape) { #list { flex-basis: 14em; } #levels button { font-size: 16px; } }
+  #about { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; justify-content: center; }
+  #about article { max-width: 38em; width: 100%; height: max-content; padding: 8px 0 48px; user-select: text; -webkit-user-select: text; }
+  #about h2 { font-size: 30px; line-height: 1.2; padding-right: 52px; }
+  #about h3 { font-size: 20px; margin: 26px 0 4px; color: var(--gold); }
+  #about p, #about ul { margin: 8px 0; }
+  #about ul { padding-left: 1.2em; }
+  #about li { margin: 5px 0; }
+  #fullscreen-note { position: fixed; left: 50%; bottom: calc(var(--bottom) + 70px); transform: translateX(-50%); z-index: 3; padding: 12px 18px; background: var(--sheet); color: var(--ivory); font-size: 15px; white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { .screen, .screen.gone, #ring path, #over, #hint, #name { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="lelelilo" tabindex="0" aria-label="Hagia Sophia, drawn as you walk through it"></canvas>
+<div id="over">
+  <div id="place"><button id="name" aria-expanded="false" aria-controls="says"></button><p id="says"></p></div>
+  <div id="tools">
+    <button id="to-plan" aria-label="Plan" title="Plan (M)"><svg viewBox="0 0 24 24"><path d="M3 5h12v3a4.2 4.2 0 0 1 0 8v3H3zM15 12h.01M3 9.5h8M3 14.5h8M8 5v14"/></svg></button>
+    <button id="to-fly" aria-label="Fly" title="Fly (F)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2.5 9.5c3.500-2 6.500-1.500 9.500 3 3-4.500 6-5 9.500-3M12 12.500v2"/></svg></button>
+    <button id="to-sound" role="switch" aria-checked="true" aria-label="Sound" title="Sound (N)"><svg viewBox="0 0 24 24"><path d="M3.500 9.500v5h3.500l4.500 4v-13l-4.500 4z"/><path class="on" d="M14.800 9a4.300 4.300 0 0 1 0 6M17.500 6.300a8 8 0 0 1 0 11.400"/><path class="off" d="M15.500 9.500l5 5M20.500 9.500l-5 5"/></svg></button>
+    <button id="to-about" aria-label="About, sources and credits" title="About (I)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.600v.01"/></svg></button>
+  </div>
+  <p id="hint" aria-live="polite"></p>
+  <div id="stick"><i></i></div>
+</div>
+<div class="sheet" id="plan" role="dialog" aria-modal="true" aria-label="Plan">
+  <button class="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  <div id="drawing"><div id="levels" role="tablist"></div><div id="frame"><div id="paper"></div></div></div>
+  <div id="list"></div>
+</div>
+<div class="sheet" id="about" role="dialog" aria-modal="true" aria-label="About, sources and credits">
+  <button class="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  <article>
+    <h2>Hagia Sophia, Istanbul</h2>
+    <p>Built from 532 to 537 for the emperor Justinian by Anthemius of Tralles and Isidore of Miletus; a church for nine centuries, then a mosque, from 1934 a museum, and since 2020 a mosque again. You see it as it was in its last years as a museum, on a morning in October.</p>
+    <p>Everything here is drawn from one model of the building in metres, made for this page after measured drawings and photographs. It is not an official page of the building, and it does not replace a visit.</p>
+    <h3>After whose measures</h3>
+    <ul>
+      <li>Robert L. Van Nice, <i>Saint Sophia in Istanbul: an architectural survey</i>, 1965 and 1986</li>
+      <li>Eugenios Antoniades, <i>Ekphrasis tis Agias Sophias</i>, 1907 to 1909</li>
+      <li>Wilhelm Salzenberg, <i>Alt-christliche Baudenkmale von Constantinopel</i>, 1854</li>
+      <li>Cornelius Gurlitt, <i>Die Baukunst Konstantinopels</i>, 1912</li>
+      <li>W. R. Lethaby and H. Swainson, <i>The Church of Sancta Sophia</i>, 1894</li>
+    </ul>
+    <h3>What is a guess</h3>
+    <p>Rooms nobody has published in full, such as the ramps in the corners and the chambers inside the great buttresses, are built plausibly from what is known.</p>
+    <h3>Credits</h3>
+    <ul>
+      <li>Sky: <i>Kloofendal 38d Partly Cloudy</i> by Greg Zaal, Poly Haven, public domain (CC0)</li>
+      <li>Mosaics, straightened, evened in light and mended at their edges, from photographs called <i>Hagia Sophia</i>: by Javier Losa (the <a href="https://www.flickr.com/photos/javier_losa/4117282844/" target="_blank" rel="noopener">Virgin</a>, <a href="https://www.flickr.com/photos/javier_losa/4117277972/" target="_blank" rel="noopener">Gabriel</a>, the <a href="https://www.flickr.com/photos/javier_losa/4116420165/" target="_blank" rel="noopener">Deesis</a>, <a href="https://www.flickr.com/photos/javier_losa/4117267624/" target="_blank" rel="noopener">Alexander</a>, part of <a href="https://www.flickr.com/photos/javier_losa/4116463869/" target="_blank" rel="noopener">Zoe</a>), by Ninara (the lunettes over the <a href="https://www.flickr.com/photos/ninara/52105692758/" target="_blank" rel="noopener">Imperial Door</a> and in the <a href="https://www.flickr.com/photos/ninara/52105887019/" target="_blank" rel="noopener">vestibule</a>, part of a <a href="https://www.flickr.com/photos/ninara/52105690028/" target="_blank" rel="noopener">seraph</a>) and by fusion-of-horizons (a <a href="https://www.flickr.com/photos/fusion_of_horizons/47968287586/" target="_blank" rel="noopener">seraph</a>), <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>; by Julien Maury (<a href="https://www.flickr.com/photos/julien_maury/48985785651/" target="_blank" rel="noopener">Constantine and Zoe</a>, <a href="https://www.flickr.com/photos/julien_maury/48985785756/" target="_blank" rel="noopener">John and Eirene</a>), <a href="https://creativecommons.org/publicdomain/mark/1.0/" target="_blank" rel="noopener">public domain</a>; the edge of the Deesis after its <a href="https://www.metmuseum.org/art/collection/search/467825" target="_blank" rel="noopener">painted copy</a>, The Metropolitan Museum of Art, CC0</li>
+      <li>The other seraphim and the inlaid marble over the door, drawn new after the plates of Antoniades, scanned by the Veria library (<a href="https://medusa.libver.gr/iguana/iiif/3_1279/manifest" target="_blank" rel="noopener">volume 2</a>, <a href="https://medusa.libver.gr/iguana/iiif/3_1282/manifest" target="_blank" rel="noopener">volume 3</a>), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; its green marble from a <a href="https://www.loc.gov/item/2003680765/" target="_blank" rel="noopener">photograph</a> by Sebah &amp; Joaillier, 1888, Library of Congress</li>
+      <li>The writing on the great discs and in the dome is by Kazasker Mustafa Izzet Efendi, 1849. Its outlines are traced from photographs by Joseolgon (<a href="https://commons.wikimedia.org/wiki/File:Hagia_Sophia_in_2026_01.jpg" target="_blank" rel="noopener">1</a>, <a href="https://commons.wikimedia.org/wiki/File:Hagia_Sophia_in_2026_07.jpg" target="_blank" rel="noopener">2</a>) and <a href="https://commons.wikimedia.org/wiki/File:2017-09-01_Turkey,_Istanbul_DSC_3587_DxO_1.jpg" target="_blank" rel="noopener">Laurens R. Krol</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; by <a href="https://www.flickr.com/photos/wneuheisel/6163502494/" target="_blank" rel="noopener">William Neuheisel</a>, Javier Losa (<a href="https://www.flickr.com/photos/javier_losa/4117041248/" target="_blank" rel="noopener">1</a>, <a href="https://www.flickr.com/photos/javier_losa/4116386889/" target="_blank" rel="noopener">2</a>, <a href="https://www.flickr.com/photos/javier_losa/4116291295/" target="_blank" rel="noopener">3</a>, <a href="https://www.flickr.com/photos/javier_losa/4116274941/" target="_blank" rel="noopener">4</a>), Jorge Láscar (<a href="https://www.flickr.com/photos/jlascar/8396671116/" target="_blank" rel="noopener">1</a>, <a href="https://www.flickr.com/photos/jlascar/8396115188/" target="_blank" rel="noopener">2</a>) and Ninara (<a href="https://www.flickr.com/photos/ninara/52105904039/" target="_blank" rel="noopener">1</a>, <a href="https://www.flickr.com/photos/ninara/52106162230/" target="_blank" rel="noopener">2</a>, <a href="https://www.flickr.com/photos/ninara/52106161485/" target="_blank" rel="noopener">3</a>, <a href="https://www.flickr.com/photos/ninara/52105899854/" target="_blank" rel="noopener">4</a>), <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>; by Julien Maury and by Sebah &amp; Joaillier, public domain. Small signs that no free photograph shows clearly are left out</li>
+      <li>Plaster, metal, wood and earth start from pictures by <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> and <a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a>, public domain (CC0)</li>
+      <li>Sparrows and a gull from <i>Birds Early morning</i>, recorded in Beyoğlu, Istanbul, by Justin Bennett (Raw Materials), <a href="https://archive.org/details/aporee_17568_20446" target="_blank" rel="noopener">radio aporee</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, cut and cleaned</li>
+      <li>Steps, doves, gulls, doors, the ship, the town and the fountain from the libraries of Sunset Editorial and the USC School of Cinematic Arts, public domain (CC0)</li>
+    </ul>
+    <p><a href="https://lelelilo.com/?ref=lelelilo-sophia" target="_blank" rel="noopener">lelelilo.com</a></p>
+  </article>
+</div>
+<div class="screen" id="loading" role="status" aria-live="polite">
+  <svg id="ring" viewBox="-100 -100 200 200" aria-hidden="true"></svg>
+  <h1>Hagia Sophia</h1>
+  <div class="status" id="status">Istanbul, a morning in October</div>
+  <a class="studio" href="https://lelelilo.com/?ref=lelelilo-sophia" target="_blank" rel="noopener">lelelilo.com</a>
+</div>
+<div class="screen hidden" id="unsupported">
+  <h1>This browser cannot draw it</h1>
+  <p>Hagia Sophia needs WebGPU, which this browser does not offer yet. It works in these:</p>
+  <div class="browsers">
+    <a href="https://www.google.com/chrome/" rel="noopener">Chrome, on computers and Android</a>
+    <a href="https://www.microsoft.com/edge" rel="noopener">Edge</a>
+    <a href="https://www.apple.com/safari/" rel="noopener">Safari 26 or later, on Mac, iPhone and iPad</a>
+  </div>
+  <div class="help hidden" id="linux-help"></div>
+  <p id="why" style="font-size:14px"></p>
+  <a class="studio" href="https://lelelilo.com/?ref=lelelilo-sophia" target="_blank" rel="noopener">lelelilo.com</a>
+</div>
+<div class="screen hidden" id="failed">
+  <h1>It could not start</h1>
+  <p>Something went wrong while opening the building. Opening it again usually helps.</p>
+  <div class="browsers"><a href="." id="again">Try again</a></div>
+  <div class="err" id="errtext"></div>
+  <a class="studio" href="https://lelelilo.com/?ref=lelelilo-sophia" target="_blank" rel="noopener">lelelilo.com</a>
+</div>
+<script type="module" src="mobile.js?v=2ca2aa2"></script>
+<script type="module">
+  import { open } from './walk.js?v=2ca2aa2';
+  open('2ca2aa2');
+</script>
+</body>
+</html>
