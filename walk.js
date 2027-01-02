@@ -12,7 +12,7 @@ const WINDOWS = 40;
 function ring() {
   let out = '';
   for (let i = 0; i < WINDOWS; i++) out += `<path transform="rotate(${i * 360 / WINDOWS + 4.5})" d="M-3.6 -74v-14a3.6 3.6 0 0 1 7.2 0v14z"/>`;
-  $('ring').innerHTML = out;
+  $('ring').innerHTML = $('wait').innerHTML = out;
 }
 const light = share => { [...$('ring').children].forEach((w, i) => w.classList.toggle('lit', i < Math.round(share * WINDOWS))); };
 async function whyNot() {
@@ -41,6 +41,25 @@ async function get(url, note) {
       await new Promise(r => setTimeout(r, 600 * 3 ** turn));
     }
   }
+}
+const packs = new Map();
+let there = new Set();
+function bring(name, note) {
+  if (!packs.has(name)) {
+    const come = get(`./packs/${name}`, note).then(pack => house.give(name, pack));
+    come.catch(() => packs.delete(name));
+    packs.set(name, come);
+  }
+  return packs.get(name);
+}
+const looks = new Map();
+function sight(n, note) {
+  if (!looks.has(n)) {
+    const come = Promise.all(house.first(small, n).map((name, i) => bring(name, note && note(i)))).then(() => house.look_given(n));
+    come.catch(() => looks.delete(n));
+    looks.set(n, come);
+  }
+  return looks.get(n);
 }
 function entries(pack) {
   const view = new DataView(pack.buffer, pack.byteOffset, pack.byteLength), text = new TextDecoder(), out = new Map();
@@ -73,19 +92,27 @@ export async function open(id) {
   addEventListener('lelelilo-lost', again);
   addEventListener('lelelilo-ready', ready, { once: true });
   try {
-    const share = [0, 0], sizes = [2.5e6, 4e6];
-    const note = i => (got, all) => { if (all) sizes[i] = all; share[i] = got; light(0.95 * Math.min(1, (share[0] + share[1]) / (sizes[0] + sizes[1]))); };
-    const [module, wasm, start] = await Promise.all([import(`./pkg/sophia.js?v=${id}`), get('./pkg/sophia_bg.wasm', note(0)), get('./packs/start.pak', note(1))]);
+    const got = [], sizes = [8e5, 5.2e6];
+    const sum = all => all.reduce((a, b) => a + (b || 0), 0);
+    const note = i => (now, all) => { got[i] = now; sizes[i] = Math.max(all, now); light(0.95 * sum(got) / Math.max(sum(sizes), small ? 1e7 : 1.45e7)); };
+    const start = get('./packs/start.pak', note(1));
+    start.catch(() => undefined);
+    const [module, wasm] = await Promise.all([import(`./pkg/sophia.js?v=${id}`), get('./pkg/sophia_bg.wasm', note(0))]);
     await module.default({ module_or_path: new Response(wasm, { headers: { 'Content-Type': 'application/wasm' } }) });
     house = module;
     window.__house = module;
-    plans(entries(start));
-    const room = rooms.findIndex(r => r.id === ask.get('at'));
-    const place = kept.get('place');
+    const room = house.rooms().findIndex(r => r.startsWith(ask.get('at') + '\t')), place = kept.get('place');
     if (room >= 0) house.visit(room);
     else if (place && !ask.has('capture') && !ask.has('demo')) house.put(new Float32Array(place.split(',').map(Number)));
     if (ask.has('demo')) house.demo(+ask.get('demo') || 0, +ask.get('seed') || 1);
-    house.begin(start, small);
+    const first = sight(house.bound(), i => note(2 + i));
+    first.catch(() => undefined);
+    const pack = await start;
+    const files = entries(pack);
+    there = new Set(new TextDecoder().decode(files.get('start/packs.txt')).split('\n'));
+    plans(files);
+    house.begin(pack, small);
+    await first;
   } catch (e) { fail(e); }
 }
 function again() {
@@ -103,12 +130,11 @@ async function ready() {
   if (ask.has('capture') && !ask.has('all')) return;
   hush(ever.get('hush') === '1');
   get('./packs/sound.pak').then(house.sounds).catch(e => console.warn(e.message));
-  const queue = house.packs(small, house.told()[6] ?? -1), next = async () => {
-    for (let name = queue.shift(); name; name = queue.shift()) {
-      try { house.give(await get(`./packs/${name}`)); } catch (e) { console.warn(e.message); }
-    }
+  const queue = house.packs(small, house.told()[6] ?? -1, ask.has('demo')).filter(name => there.has(name)), next = async () => {
+    for (let name = queue.shift(); name; name = queue.shift()) await bring(name).catch(e => console.warn(e.message));
   };
-  await Promise.all([next(), next()]);
+  await Promise.all([next(), next(), next(), next()]);
+  house.all_given();
   window.__lelelilo_all = true;
 }
 let here = -1, since = 0;
@@ -117,6 +143,9 @@ function look() {
   if (!t.length) return;
   kept.set('place', [...t.slice(0, 5)].map(v => v.toFixed(3)).join(','));
   $('to-fly').setAttribute('aria-pressed', t[5] > 0);
+  if (t[15] >= 0) sight(t[15]).catch(e => console.warn(e.message));
+  else if (t[16] > 0) bring('inner.pak').catch(e => console.warn(e.message));
+  $('wait').classList.toggle('on', t[16] > 0);
   if (t[6] !== here && t[6] >= 0) {
     here = t[6]; since = performance.now();
     $('name').textContent = rooms[here].name;
